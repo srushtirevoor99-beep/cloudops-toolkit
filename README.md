@@ -153,10 +153,10 @@ export BUCKET_NAME=your-bucket-name
 ./scripts/restore.sh ~/restored
 
 # Restore a specific backup
-./scripts/restore.sh ~/restored backup-2026-10-24.tar.gz
+./scripts/restore.sh ~/restored backup-2026-10-24-020000.tar.gz
 ```
 
-The script is documented to accept filenames matching `backup-YYYY-MM-DD.tar.gz`, download the archive to a temporary directory, check it with `tar -tzf`, and extract only after the readability check passes.
+The script is documented to accept filenames matching `backup-YYYY-MM-DD-HHMMSS.tar.gz` (and the older `backup-YYYY-MM-DD.tar.gz`), download the archive to a temporary directory, check it with `tar -tzf`, and extract only after the readability check passes.
 
 ### Configure Failure Notifications
 
@@ -232,7 +232,7 @@ Notes:
 Download a backup and inspect its contents:
 
 ```bash
-aws s3 cp s3://<your-bucket>/backups/backup-YYYY-MM-DD.tar.gz /tmp/backup-test.tar.gz
+aws s3 cp s3://<your-bucket>/backups/backup-YYYY-MM-DD-HHMMSS.tar.gz /tmp/backup-test.tar.gz
 tar -tzf /tmp/backup-test.tar.gz
 ```
 

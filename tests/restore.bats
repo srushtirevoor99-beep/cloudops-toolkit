@@ -75,3 +75,11 @@ put_backup() {
     [[ "$output" == *"not a readable archive"* ]]
     [ ! -e "$BATS_TEST_TMPDIR/out" ]
 }
+
+@test "a timestamped backup is newer than a date-only one from the same day" {
+    put_backup backup-2026-03-15.tar.gz old
+    put_backup backup-2026-03-15-020000.tar.gz newest
+    run "$SCRIPTS/restore.sh" "$BATS_TEST_TMPDIR/out"
+    [ "$status" -eq 0 ]
+    [ "$(cat "$BATS_TEST_TMPDIR/out/data/file.txt")" = "newest" ]
+}

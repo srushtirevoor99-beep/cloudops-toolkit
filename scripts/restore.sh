@@ -23,9 +23,11 @@ if [[ -z "${BUCKET_NAME:-}" ]]; then
 fi
 
 if [[ -z "$NAME" ]]; then
-    # File names contain the date, so the last one in sorted order is the newest.
+    # File names contain the date and time, so the last one in sorted order is the
+    # newest. The suffix is stripped while sorting so date-only names order correctly.
     NAME=$(aws s3 ls "s3://$BUCKET_NAME/backups/" | awk '{print $4}' |
-        grep -E '^backup-[0-9]{4}-[0-9]{2}-[0-9]{2}\.tar\.gz$' | sort | tail -n 1 || true)
+        grep -E '^backup-[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]{6})?\.tar\.gz$' |
+        sed 's/\.tar\.gz$//' | LC_ALL=C sort | tail -n 1 | sed 's/$/.tar.gz/' || true)
     if [[ -z "$NAME" ]]; then
         echo "Error: no backups found in s3://$BUCKET_NAME/backups/" >&2
         exit 1
@@ -33,8 +35,8 @@ if [[ -z "$NAME" ]]; then
 fi
 
 # Only accept the file names backup.sh creates, so a name can never contain a path.
-if ! [[ "$NAME" =~ ^backup-[0-9]{4}-[0-9]{2}-[0-9]{2}\.tar\.gz$ ]]; then
-    echo "Error: '$NAME' is not a valid backup file name (backup-YYYY-MM-DD.tar.gz)" >&2
+if ! [[ "$NAME" =~ ^backup-[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]{6})?\.tar\.gz$ ]]; then
+    echo "Error: '$NAME' is not a valid backup file name (backup-YYYY-MM-DD-HHMMSS.tar.gz)" >&2
     exit 1
 fi
 

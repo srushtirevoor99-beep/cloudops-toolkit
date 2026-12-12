@@ -9,7 +9,7 @@ setup() {
 @test "creates a dated archive that contains the source files" {
     run "$SCRIPTS/backup.sh" "$SRC" "$DEST"
     [ "$status" -eq 0 ]
-    archive="$DEST/backup-$(date +%Y-%m-%d).tar.gz"
+    archive=$(echo "$DEST"/backup-"$(date +%Y-%m-%d)"-*.tar.gz)
     [ -f "$archive" ]
     tar -tzf "$archive" | grep -q 'src/file.txt'
 }
@@ -67,7 +67,7 @@ setup() {
     [ "$(find "$DEST" -name 'backup-*.tar.gz' | wc -l)" -eq 5 ]
     # the oldest ones are the ones removed
     [ ! -e "$DEST/backup-2020-01-01.tar.gz" ]
-    [ -e "$DEST/backup-$(date +%Y-%m-%d).tar.gz" ]
+    compgen -G "$DEST/backup-$(date +%Y-%m-%d)-*.tar.gz"
 }
 
 @test "KEEP changes how many local backups are kept" {
@@ -96,7 +96,7 @@ setup() {
     BUCKET_NAME=test-bucket run "$SCRIPTS/backup.sh" "$SRC" "$DEST"
     [ "$status" -eq 0 ]
     [[ "$output" == *"Uploaded to s3://test-bucket/backups/"* ]]
-    [ -f "$FAKE_S3_DIR/test-bucket/backups/backup-$(date +%Y-%m-%d).tar.gz" ]
+    compgen -G "$FAKE_S3_DIR/test-bucket/backups/backup-$(date +%Y-%m-%d)-*.tar.gz"
     grep -q -- '--sse AES256' "$FAKE_AWS_LOG"
 }
 
@@ -104,7 +104,7 @@ setup() {
     BUCKET_NAME=test-bucket FAKE_AWS_FAIL=1 run "$SCRIPTS/backup.sh" "$SRC" "$DEST"
     [ "$status" -eq 1 ]
     [[ "$output" == *"S3 upload failed"* ]]
-    [ -f "$DEST/backup-$(date +%Y-%m-%d).tar.gz" ]
+    compgen -G "$DEST/backup-$(date +%Y-%m-%d)-*.tar.gz"
 }
 
 @test "publishes an SNS message when the source is missing" {
@@ -121,4 +121,24 @@ setup() {
     [ "$status" -eq 0 ]
     run grep -q 'sns publish' "$FAKE_AWS_LOG"
     [ "$status" -ne 0 ]
+}
+
+@test "a second run on the same day keeps the first backup" {
+    run "$SCRIPTS/backup.sh" "$SRC" "$DEST"
+    [ "$status" -eq 0 ]
+    sleep 1
+    run "$SCRIPTS/backup.sh" "$SRC" "$DEST"
+    [ "$status" -eq 0 ]
+    [ "$(find "$DEST" -name 'backup-*.tar.gz' | wc -l)" -eq 2 ]
+}
+
+@test "a failed tar leaves earlier backups and no partial file" {
+    run "$SCRIPTS/backup.sh" "$SRC" "$DEST"
+    [ "$status" -eq 0 ]
+    mkdir -p "$BATS_TEST_TMPDIR/bin"
+    printf '#!/bin/sh\nexit 2\n' >"$BATS_TEST_TMPDIR/bin/tar"
+    chmod +x "$BATS_TEST_TMPDIR/bin/tar"
+    PATH="$BATS_TEST_TMPDIR/bin:$PATH" run "$SCRIPTS/backup.sh" "$SRC" "$DEST"
+    [ "$status" -eq 1 ]
+    [ "$(find "$DEST" -type f | wc -l)" -eq 1 ]
 }
