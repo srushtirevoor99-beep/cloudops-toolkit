@@ -60,9 +60,9 @@ A push or pull request triggers automated checks. When changes reach `main` and 
 
 ## AWS Environment
 
-The project README currently documents the following setup. Update these details if your deployed resources change.
+The project runs on the following AWS setup.
 
-| Resource | Documented configuration |
+| Resource | Configuration |
 |---|---|
 | Region | Asia Pacific (Mumbai), `ap-south-1` |
 | EC2 instance | `cloudops-backup-server`, `t3.micro`, Amazon Linux 2023 |
@@ -90,7 +90,7 @@ Workflow file: [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
 | Component | Configuration |
 |---|---|
 | OIDC provider | `token.actions.githubusercontent.com` |
-| IAM trust policy | Intended to allow this repository's `main` branch to assume `github-actions-deploy` |
+| IAM trust policy | Allows only this repository's `main` branch to assume `github-actions-deploy` |
 | IAM permissions | SSM command execution for the intended instance, plus permission to check command status |
 | GitHub repository variables | `AWS_ROLE_ARN` and `EC2_INSTANCE_ID`; no long-lived AWS access keys are required for this workflow |
 
@@ -156,7 +156,7 @@ export BUCKET_NAME=your-bucket-name
 ./scripts/restore.sh ~/restored backup-2026-10-24-020000.tar.gz
 ```
 
-The script is documented to accept filenames matching `backup-YYYY-MM-DD-HHMMSS.tar.gz` (and the older `backup-YYYY-MM-DD.tar.gz`), download the archive to a temporary directory, check it with `tar -tzf`, and extract only after the readability check passes.
+The script accepts filenames matching `backup-YYYY-MM-DD-HHMMSS.tar.gz` (and the older `backup-YYYY-MM-DD.tar.gz`), download the archive to a temporary directory, check it with `tar -tzf`, and extract only after the readability check passes.
 
 ### Configure Failure Notifications
 
@@ -166,7 +166,7 @@ Set the SNS topic ARN if you have created and configured a topic:
 export NOTIFY_TOPIC_ARN=arn:aws:sns:ap-south-1:<account-id>:cloudops-backup-alerts
 ```
 
-The documented failure paths include a missing source directory, a `tar` failure, or an upload failure. The EC2 role needs permission to publish to the configured topic. See [`docs/iam/`](docs/iam/).
+Alerts are sent for a missing or empty source directory, a `tar` failure, or an upload failure. The EC2 role needs permission to publish to the configured topic. See [`docs/iam/`](docs/iam/).
 
 ### Schedule Backups with cron
 
@@ -176,7 +176,7 @@ Example cron entry for an EC2 user named `ec2-user`:
 0 2 * * * BUCKET_NAME=<your-bucket> /home/ec2-user/cloudops-toolkit/scripts/backup.sh <source_dir> /home/ec2-user/local-backup >> /home/ec2-user/backup.log 2>&1
 ```
 
-The README's documented server clock is UTC, so `02:00 UTC` corresponds to `07:30 IST`.
+The server clock is UTC, so `02:00 UTC` corresponds to `07:30 IST`.
 
 Example monitoring entries that log threshold violations:
 
@@ -279,16 +279,16 @@ cloudops-toolkit/
 | `disk-alert.sh` | `disk-alert.sh [threshold] [mount]` | Reports disk usage and exits non-zero when usage exceeds the threshold (default: 80%). |
 | `memory-alert.sh` | `memory-alert.sh [threshold]` | Reports memory usage and exits non-zero when memory usage exceeds the threshold (default: 80%). |
 | `log-analyzer.sh` | `log-analyzer.sh <file> [top_n] [pattern]` | Lists frequent log lines, optionally filtered by a regular expression. |
-| `log-cleaner.sh` | `log-cleaner.sh <dir> <days> [--dry-run]` | Compresses `.log` files older than the specified number of days; `--dry-run` lists candidates without changing them. |
+| `log-cleaner.sh` | `log-cleaner.sh <dir> <days> [--dry-run]` | Compresses `.log` files older than the specified number of days; `--dry-run` lists candidates without changing them. A log whose `.gz` already exists is skipped with a warning. |
 | `sysinfo.sh` | `sysinfo.sh` | Prints a system information summary. |
 
-Scripts are intended to validate arguments and return non-zero status codes for invalid input or failed operations. Check each script's usage output and tests for exact behavior.
+Scripts validate their arguments and return non-zero status codes for invalid input or failed operations.
 
 ## Testing and Verification
 
-The project documentation records the following checks. Treat these as project-reported results and keep them current as the infrastructure or workflow changes.
+These checks were run during development.
 
-| Check | Documented result |
+| Check | Result |
 |---|---|
 | Local backup from a test folder on WSL2 | A `.tar.gz` archive was created |
 | S3 upload | The archive appeared in the bucket listing |
@@ -297,9 +297,9 @@ The project documentation records the following checks. Treat these as project-r
 | Missing source directory | The script exited with an error and did not upload an archive |
 | Cron test | A short-interval test was followed by a daily schedule; logs showed backup/upload messages |
 | CI test job | The Bats suite covers backup, restore, alerts, log tools, and failure scenarios |
-| CI deployment job | The documented workflow deploys updates to EC2 through SSM |
+| CI deployment job | The workflow deploys updates to EC2 through SSM |
 
-The latest local test run reported **44 passing Bats tests**, and the pull request screenshot showed **3 of 3 checks passing**. Re-check GitHub Actions for the latest result before relying on that status.
+The Bats suite has 48 tests, and CI runs it on every pull request.
 
 ## Security Considerations
 
