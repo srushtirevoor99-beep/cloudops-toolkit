@@ -114,3 +114,19 @@ make_log() {
     run "$SCRIPTS/log-cleaner.sh" "$LOGS" 7 --bogus
     [ "$status" -eq 1 ]
 }
+
+@test "log-cleaner: skips a log whose .gz already exists and compresses the rest" {
+    dir="$BATS_TEST_TMPDIR/clash"
+    mkdir -p "$dir"
+    echo new >"$dir/a.log"
+    echo old >"$dir/a.log.gz"
+    echo other >"$dir/b.log"
+    touch -d '10 days ago' "$dir/a.log" "$dir/b.log"
+    run "$SCRIPTS/log-cleaner.sh" "$dir" 3
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"already exists"* ]]
+    [[ "$output" == *"Compressed 1 log file(s)"* ]]
+    [ "$(cat "$dir/a.log")" = "new" ]
+    [ "$(cat "$dir/a.log.gz")" = "old" ]
+    [ -f "$dir/b.log.gz" ]
+}

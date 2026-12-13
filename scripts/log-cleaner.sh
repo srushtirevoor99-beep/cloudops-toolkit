@@ -42,5 +42,20 @@ if [[ "$MODE" == "--dry-run" ]]; then
     exit 0
 fi
 
-gzip -- "${FILES[@]}"
-echo "Compressed ${#FILES[@]} log file(s) older than $DAYS days in $LOG_DIR"
+# gzip will not overwrite an existing .gz, so skip those files and report them.
+COUNT=0
+SKIPPED=0
+for file in "${FILES[@]}"; do
+    if [[ -e "$file.gz" ]]; then
+        echo "Warning: skipped '$file', '$file.gz' already exists" >&2
+        SKIPPED=$((SKIPPED + 1))
+    else
+        gzip -- "$file"
+        COUNT=$((COUNT + 1))
+    fi
+done
+
+echo "Compressed $COUNT log file(s) older than $DAYS days in $LOG_DIR"
+if ((SKIPPED > 0)); then
+    exit 1
+fi
